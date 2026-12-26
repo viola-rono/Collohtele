@@ -7,7 +7,9 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o
 
 FROM alpine:3.20
 
-RUN addgroup -S telefam && adduser -S -G telefam telefam
+RUN apk add --no-cache ca-certificates ffmpeg \
+    && addgroup -S telefam \
+    && adduser -S -G telefam telefam
 COPY --from=builder /out/telefam-backend /usr/local/bin/telefam-backend
 
 USER telefam
