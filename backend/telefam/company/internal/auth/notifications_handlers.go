@@ -9,7 +9,6 @@ import (
 
 	sanitizer "telefam.company/backend/internal/errors"
 	"telefam.company/backend/internal/feeds"
-	"telefam.company/backend/internal/posts"
 	"telefam.company/backend/internal/security"
 )
 

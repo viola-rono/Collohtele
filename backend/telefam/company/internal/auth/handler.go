@@ -27,7 +27,6 @@ import (
 	"telefam.company/backend/internal/posts"
 	"telefam.company/backend/internal/ratelimit"
 	"telefam.company/backend/internal/security"
-	"telefam.company/backend/internal/sms"
 	"telefam.company/backend/internal/stars"
 )
 
@@ -70,15 +69,15 @@ type OAuthPayload struct {
 }
 
 type AuthSessionResponse struct {
-	Success             bool   `json:"success"`
-	UserID              string `json:"user_id"`
-	SessionToken        string `json:"session_token"`
-	RefreshToken        string `json:"refresh_token"`
-	AccessExpiresInSec  int64  `json:"access_expires_in_seconds"`
-	RefreshExpiresInSec int64  `json:"refresh_expires_in_seconds"`
-	Email               string `json:"email"`
-	SuggestedFullName   string `json:"suggested_full_name"`
-	SuggestedUsername   string `json:"suggested_username"`
+	Success             bool                           `json:"success"`
+	UserID              string                         `json:"user_id"`
+	SessionToken        string                         `json:"session_token"`
+	RefreshToken        string                         `json:"refresh_token"`
+	AccessExpiresInSec  int64                          `json:"access_expires_in_seconds"`
+	RefreshExpiresInSec int64                          `json:"refresh_expires_in_seconds"`
+	Email               string                         `json:"email"`
+	SuggestedFullName   string                         `json:"suggested_full_name"`
+	SuggestedUsername   string                         `json:"suggested_username"`
 	ProfileCompleted    bool                           `json:"profile_completed"`
 	ModerationStatus    string                         `json:"moderation_status,omitempty"`
 	Moderation          *moderation.ModerationSnapshot `json:"moderation,omitempty"`

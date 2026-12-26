@@ -162,8 +162,8 @@ func (h *Handler) handleSendStars(w http.ResponseWriter, r *http.Request) {
 		"star",
 		"Stars received",
 		"sent you Stars",
-		req.CommentID,
-		req.CommentID,
+		req.PostID,
+		req.ParentCommentID,
 		req.ConversationID,
 	)
 	writeJSON(w, http.StatusOK, resp)
