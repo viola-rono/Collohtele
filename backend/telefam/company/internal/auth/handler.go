@@ -436,6 +436,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/admin/appeals/pending", h.handleAdminListPendingAppeals)
 	mux.HandleFunc("POST /v1/admin/appeals/{appealId}/verdict", h.handleAdminAppealVerdict)
 	mux.HandleFunc("GET /healthz", h.handleHealth)
+	mux.HandleFunc("GET /v1/health", h.handleHealth)
 }
 
 func (h *Handler) handleWebVerifyRedirect(w http.ResponseWriter, r *http.Request) {
