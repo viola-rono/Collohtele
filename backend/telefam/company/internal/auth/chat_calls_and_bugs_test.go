@@ -208,7 +208,7 @@ func TestCallsStateTransitionsPrivacyAndMarkUnreadRevert(t *testing.T) {
 func TestDeltaReceiptSyncTypingPrivacyAndLogoutWsEviction(t *testing.T) {
 	h, mux, tokens := newTestMuxAndTokens()
 	dfpShared := "shared-device-fp-1"
-	dfpBob := "bob-device-fp-2"
+	dfpBob := "bob-device-fp-22"
 	alicePair, _, _ := tokens.IssueInitialPair("u_iso_alice", "isoalice@telefam.company", dfpShared)
 	bobPair, _, _ := tokens.IssueInitialPair("u_iso_bob", "isobob@telefam.company", dfpBob)
 	charliePair, _, _ := tokens.IssueInitialPair("u_iso_charlie", "isocharlie@telefam.company", dfpShared)

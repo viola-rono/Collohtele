@@ -335,7 +335,11 @@ func (s *Service) ListConversations(callerID string, includeArchived bool) []Con
 		for _, m := range s.messages[c.ConversationID] {
 			if m.DTO.RecipientUserID == callerID && m.DTO.DeliveryStatus == "sent" {
 				m.DTO.DeliveryStatus = "delivered"
-				m.DTO.ReceiptUpdatedAtMs = now
+				receiptAt := now
+				if receiptAt <= m.DTO.CreatedAtMs {
+					receiptAt = m.DTO.CreatedAtMs + 1
+				}
+				m.DTO.ReceiptUpdatedAtMs = receiptAt
 				if c.LastMessageID == m.DTO.MessageID {
 					c.LastDelivery = "delivered"
 				}
@@ -422,7 +426,11 @@ func (s *Service) ListMessagesDelta(callerID, convID string, sinceMs int64) ([]M
 		}
 		if m.DTO.RecipientUserID == callerID && m.DTO.DeliveryStatus == "sent" {
 			m.DTO.DeliveryStatus = "delivered"
-			m.DTO.ReceiptUpdatedAtMs = now
+			receiptAt := now
+			if receiptAt <= m.DTO.CreatedAtMs {
+				receiptAt = m.DTO.CreatedAtMs + 1
+			}
+			m.DTO.ReceiptUpdatedAtMs = receiptAt
 			if c.LastMessageID == m.DTO.MessageID {
 				c.LastDelivery = "delivered"
 			}

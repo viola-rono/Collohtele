@@ -16,8 +16,8 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	h, mux := newTestHandler(t)
 	defer h.Close()
 
-	ownerSess, _ := createSignedInSession(t, h, mux, "homeowner@telefam.test", "dev_home_owner")
-	viewerSess, viewerID := createSignedInSession(t, h, mux, "homeviewer@telefam.test", "dev_home_viewer")
+	ownerSess, _ := createSignedInSession(t, h, mux, "homeowner@telefam.test", "dev-home-owner-0001")
+	viewerSess, viewerID := createSignedInSession(t, h, mux, "homeviewer@telefam.test", "dev-home-viewer-002")
 
 	reqFor := func(tok, dev, method, path string, body any) *http.Request {
 		var rdr *bytes.Reader
@@ -37,7 +37,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	// 1. Long plain-text post (> 280 chars) succeeds with theme_id="plain"
 	longPlain := strings.Repeat("Telefam Home timeline supports rich plain text posts. ", 8)
 	plainRec := httptest.NewRecorder()
-	mux.ServeHTTP(plainRec, reqFor(ownerSess, "dev_home_owner", "POST", "/v1/posts", posts.CreatePostRequest{
+	mux.ServeHTTP(plainRec, reqFor(ownerSess, "dev-home-owner-0001", "POST", "/v1/posts", posts.CreatePostRequest{
 		ClientOpID:  "op_plain_home_1",
 		Mode:        posts.ModeText,
 		Privacy:     posts.PrivacyPublic,
@@ -57,7 +57,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 
 	// 2. Video post should appear in mode_group=reels and NOT in mode_group=home
 	vidRec := httptest.NewRecorder()
-	mux.ServeHTTP(vidRec, reqFor(ownerSess, "dev_home_owner", "POST", "/v1/posts", posts.CreatePostRequest{
+	mux.ServeHTTP(vidRec, reqFor(ownerSess, "dev-home-owner-0001", "POST", "/v1/posts", posts.CreatePostRequest{
 		ClientOpID:   "op_vid_reel_1",
 		Mode:         posts.ModeVideo,
 		Privacy:      posts.PrivacyPublic,
@@ -73,7 +73,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	_ = json.Unmarshal(vidRec.Body.Bytes(), &vidOut)
 
 	homeRec := httptest.NewRecorder()
-	mux.ServeHTTP(homeRec, reqFor(viewerSess, "dev_home_viewer", "GET", "/v1/feeds?tab=for_you&mode_group=home&page=1&page_size=20", nil))
+	mux.ServeHTTP(homeRec, reqFor(viewerSess, "dev-home-viewer-002", "GET", "/v1/feeds?tab=for_you&mode_group=home&page=1&page_size=20", nil))
 	if homeRec.Code != http.StatusOK {
 		t.Fatalf("home feeds failed=%d body=%s", homeRec.Code, homeRec.Body.String())
 	}
@@ -89,7 +89,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	}
 
 	reelsRec := httptest.NewRecorder()
-	mux.ServeHTTP(reelsRec, reqFor(viewerSess, "dev_home_viewer", "GET", "/v1/feeds?tab=for_you&mode_group=reels&page=1&page_size=20", nil))
+	mux.ServeHTTP(reelsRec, reqFor(viewerSess, "dev-home-viewer-002", "GET", "/v1/feeds?tab=for_you&mode_group=reels&page=1&page_size=20", nil))
 	if reelsRec.Code != http.StatusOK {
 		t.Fatalf("reels feeds failed=%d body=%s", reelsRec.Code, reelsRec.Body.String())
 	}
@@ -112,7 +112,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	h.ensurePostTranslateEngine().SetTranslationEndpoint(transSrv.URL)
 
 	trRec := httptest.NewRecorder()
-	mux.ServeHTTP(trRec, reqFor(viewerSess, "dev_home_viewer", "POST", "/v1/posts/"+plainOut.Post.PostID+"/translate", feeds.TranslatePostRequest{
+	mux.ServeHTTP(trRec, reqFor(viewerSess, "dev-home-viewer-002", "POST", "/v1/posts/"+plainOut.Post.PostID+"/translate", feeds.TranslatePostRequest{
 		TargetLang: "es",
 	}))
 	if trRec.Code != http.StatusOK {
@@ -126,7 +126,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 
 	// Private post translation denied to non-owner
 	privRec := httptest.NewRecorder()
-	mux.ServeHTTP(privRec, reqFor(ownerSess, "dev_home_owner", "POST", "/v1/posts", posts.CreatePostRequest{
+	mux.ServeHTTP(privRec, reqFor(ownerSess, "dev-home-owner-0001", "POST", "/v1/posts", posts.CreatePostRequest{
 		ClientOpID:  "op_priv_home_1",
 		Mode:        posts.ModeText,
 		Privacy:     posts.PrivacyPrivate,
@@ -139,7 +139,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	_ = json.Unmarshal(privRec.Body.Bytes(), &privOut)
 
 	denyTrRec := httptest.NewRecorder()
-	mux.ServeHTTP(denyTrRec, reqFor(viewerSess, "dev_home_viewer", "POST", "/v1/posts/"+privOut.Post.PostID+"/translate", feeds.TranslatePostRequest{
+	mux.ServeHTTP(denyTrRec, reqFor(viewerSess, "dev-home-viewer-002", "POST", "/v1/posts/"+privOut.Post.PostID+"/translate", feeds.TranslatePostRequest{
 		TargetLang: "es",
 	}))
 	if denyTrRec.Code != http.StatusForbidden {
@@ -148,7 +148,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 
 	// 4. Real notification generated when viewer likes owner's post, and owner marks read
 	likeRec := httptest.NewRecorder()
-	mux.ServeHTTP(likeRec, reqFor(viewerSess, "dev_home_viewer", "POST", "/v1/feeds/interact", feeds.InteractionRequest{
+	mux.ServeHTTP(likeRec, reqFor(viewerSess, "dev-home-viewer-002", "POST", "/v1/feeds/interact", feeds.InteractionRequest{
 		ClientOpID: "op_like_notif_1",
 		PostID:     plainOut.Post.PostID,
 		Action:     "like",
@@ -158,7 +158,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 	}
 
 	notifListRec := httptest.NewRecorder()
-	mux.ServeHTTP(notifListRec, reqFor(ownerSess, "dev_home_owner", "GET", "/v1/notifications?page=1&page_size=25", nil))
+	mux.ServeHTTP(notifListRec, reqFor(ownerSess, "dev-home-owner-0001", "GET", "/v1/notifications?page=1&page_size=25", nil))
 	if notifListRec.Code != http.StatusOK {
 		t.Fatalf("notifications list failed=%d", notifListRec.Code)
 	}
@@ -173,7 +173,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 
 	// Viewer cannot see owner's notifications
 	viewerNotifRec := httptest.NewRecorder()
-	mux.ServeHTTP(viewerNotifRec, reqFor(viewerSess, "dev_home_viewer", "GET", "/v1/notifications?page=1&page_size=25", nil))
+	mux.ServeHTTP(viewerNotifRec, reqFor(viewerSess, "dev-home-viewer-002", "GET", "/v1/notifications?page=1&page_size=25", nil))
 	var vnResp feeds.NotificationsPageResponse
 	_ = json.Unmarshal(viewerNotifRec.Body.Bytes(), &vnResp)
 	if len(vnResp.Items) != 0 {
@@ -182,7 +182,7 @@ func TestHomeFeedReelsSplitPlainPostTranslateAndNotifications(t *testing.T) {
 
 	// Mark all read
 	readRec := httptest.NewRecorder()
-	mux.ServeHTTP(readRec, reqFor(ownerSess, "dev_home_owner", "POST", "/v1/notifications/read", feeds.MarkNotificationsReadRequest{
+	mux.ServeHTTP(readRec, reqFor(ownerSess, "dev-home-owner-0001", "POST", "/v1/notifications/read", feeds.MarkNotificationsReadRequest{
 		MarkAll: true,
 	}))
 	if readRec.Code != http.StatusOK {

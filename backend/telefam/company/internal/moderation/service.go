@@ -279,7 +279,11 @@ func (s *Service) SetNowFunc(fn func() time.Time) {
 	}
 	s.mu.Lock()
 	s.nowFunc = fn
+	limiter := s.limiter
 	s.mu.Unlock()
+	if limiter != nil {
+		limiter.SetNowFunc(fn)
+	}
 }
 
 func (s *Service) getOrInitStateLocked(userID string, nowMs int64) *accountModerationState {

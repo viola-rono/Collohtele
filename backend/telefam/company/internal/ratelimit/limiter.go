@@ -64,6 +64,18 @@ func NewLimiter() *Limiter {
 	}
 }
 
+// SetNowFunc replaces the clock used for cooldown and quota decisions.
+// It is intended for deterministic tests and for services that share a
+// single logical clock across cooldown checks.
+func (l *Limiter) SetNowFunc(fn func() time.Time) {
+	if l == nil || fn == nil {
+		return
+	}
+	l.mu.Lock()
+	l.nowFunc = fn
+	l.mu.Unlock()
+}
+
 func CooldownDurationForCount(sendCountAfterThisRequest int) time.Duration {
 	if sendCountAfterThisRequest <= 0 {
 		return EscalatingCooldownSchedule[0]

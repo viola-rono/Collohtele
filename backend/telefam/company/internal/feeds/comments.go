@@ -261,7 +261,7 @@ func (c *CommentEngine) CanUserWriteComment(callerID string, ctx CommentContext)
 		return true
 	}
 	switch strings.ToLower(strings.TrimSpace(ctx.PostAuthorWhoCanComment)) {
-	case "nobody":
+	case "nobody", "no_one":
 		return false
 	case "friends":
 		return ctx.PostAuthor.IsFollowing && ctx.PostAuthor.FollowsYou

@@ -166,7 +166,7 @@ func normalizeAudience3(raw, fallback string) string {
 		return "everyone"
 	case "friends":
 		return "friends"
-	case "no_one":
+	case "no_one", "nobody":
 		return "no_one"
 	default:
 		return fallback
