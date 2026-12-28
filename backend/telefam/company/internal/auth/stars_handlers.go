@@ -162,8 +162,8 @@ func (h *Handler) handleSendStars(w http.ResponseWriter, r *http.Request) {
 		"star",
 		"Stars received",
 		"sent you Stars",
-		req.CommentID,
-		req.CommentID,
+		req.PostID,
+		req.ParentCommentID,
 		req.ConversationID,
 	)
 	writeJSON(w, http.StatusOK, resp)
@@ -193,6 +193,14 @@ func (h *Handler) handlePaystackWebhook(w http.ResponseWriter, r *http.Request) 
 	if h.ensureSubscriptionsService().OwnsPaystackReference(envelope.Data.Reference) {
 		if err := h.ensureSubscriptionsService().HandlePaystackWebhook(rawBody, sig); err != nil {
 			writeSubErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"received": true})
+		return
+	}
+	if h.ensureVerificationService().OwnsPaystackReference(envelope.Data.Reference) {
+		if err := h.ensureVerificationService().HandlePaystackWebhook(rawBody, sig); err != nil {
+			writeVerificationErr(w, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"received": true})
@@ -239,6 +247,14 @@ func (h *Handler) handlePayPalWebhook(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(strings.TrimSpace(envelope.Resource.CustomID), "sub|") || h.ensureSubscriptionsService().OwnsPayPalOrder(orderID) {
 		if err := h.ensureSubscriptionsService().HandlePayPalWebhook(r.Header, rawBody); err != nil {
 			writeSubErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"received": true})
+		return
+	}
+	if strings.HasPrefix(strings.TrimSpace(envelope.Resource.CustomID), "vrf|") || h.ensureVerificationService().OwnsPayPalOrder(orderID) {
+		if err := h.ensureVerificationService().HandlePayPalWebhook(r.Header, rawBody); err != nil {
+			writeVerificationErr(w, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"received": true})

@@ -441,4 +441,4 @@ func (h *Handler) handleRevokePushToken(w http.ResponseWriter, r *http.Request) 
 }
 
 // Keep unused posts import safe if refactored later
-var _ = posts.PostModeVideo
+var _ = posts.ModeVideo

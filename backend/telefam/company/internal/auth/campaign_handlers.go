@@ -13,6 +13,7 @@ import (
 )
 
 func (h *Handler) ensureCampaignsService() *campaigns.Service {
+	gateways := h.ensureStarsService().Gateways
 	h.mu.Lock()
 	if h.campaigns == nil {
 		h.campaigns = campaigns.NewService(campaigns.HostHooks{
@@ -57,7 +58,7 @@ func (h *Handler) ensureCampaignsService() *campaigns.Service {
 				h.emitUserNotification(userID, userID, "campaign", title, body, refID, "", "")
 			},
 			PublicBase: strings.TrimSpace(os.Getenv("TELEFAM_PUBLIC_BASE_URL")),
-			Gateways:   h.ensureStarsService().Gateways,
+			Gateways:   gateways,
 		})
 	}
 	svc := h.campaigns
@@ -258,6 +259,18 @@ func (h *Handler) handleRenewCampaignCheckout(w http.ResponseWriter, r *http.Req
 		return
 	}
 	writeJSON(w, http.StatusCreated, intent)
+}
+
+// handleCampaignIntentOrAnalytics dispatches between
+// GET /v1/campaigns/intents/{intentId} and
+// GET /v1/campaigns/{campaignId}/analytics, whose patterns conflict under
+// net/http ServeMux specificity rules (neither is more specific).
+func (h *Handler) handleCampaignIntentOrAnalytics(w http.ResponseWriter, r *http.Request) {
+	if strings.TrimSpace(r.PathValue("seg")) == "intents" {
+		h.handleGetCampaignIntentStatus(w, r)
+		return
+	}
+	h.handleGetCampaignAnalytics(w, r)
 }
 
 func (h *Handler) handleGetCampaignIntentStatus(w http.ResponseWriter, r *http.Request) {

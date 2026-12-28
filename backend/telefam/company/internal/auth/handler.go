@@ -30,9 +30,9 @@ import (
 	"telefam.company/backend/internal/posts"
 	"telefam.company/backend/internal/ratelimit"
 	"telefam.company/backend/internal/security"
-	"telefam.company/backend/internal/sms"
 	"telefam.company/backend/internal/stars"
 	"telefam.company/backend/internal/subscriptions"
+	"telefam.company/backend/internal/verification"
 )
 
 type RequestOtpPayload struct {
@@ -74,15 +74,15 @@ type OAuthPayload struct {
 }
 
 type AuthSessionResponse struct {
-	Success             bool   `json:"success"`
-	UserID              string `json:"user_id"`
-	SessionToken        string `json:"session_token"`
-	RefreshToken        string `json:"refresh_token"`
-	AccessExpiresInSec  int64  `json:"access_expires_in_seconds"`
-	RefreshExpiresInSec int64  `json:"refresh_expires_in_seconds"`
-	Email               string `json:"email"`
-	SuggestedFullName   string `json:"suggested_full_name"`
-	SuggestedUsername   string `json:"suggested_username"`
+	Success             bool                           `json:"success"`
+	UserID              string                         `json:"user_id"`
+	SessionToken        string                         `json:"session_token"`
+	RefreshToken        string                         `json:"refresh_token"`
+	AccessExpiresInSec  int64                          `json:"access_expires_in_seconds"`
+	RefreshExpiresInSec int64                          `json:"refresh_expires_in_seconds"`
+	Email               string                         `json:"email"`
+	SuggestedFullName   string                         `json:"suggested_full_name"`
+	SuggestedUsername   string                         `json:"suggested_username"`
 	ProfileCompleted    bool                           `json:"profile_completed"`
 	ModerationStatus    string                         `json:"moderation_status,omitempty"`
 	Moderation          *moderation.ModerationSnapshot `json:"moderation,omitempty"`
@@ -212,6 +212,7 @@ type Handler struct {
 	stars               *stars.Service
 	subscriptions       *subscriptions.Service
 	campaigns           *campaigns.Service
+	verification        *verification.Service
 	moderation          *moderation.Service
 	postPipeline        *postpipeline.Service
 	push                *notifications.PushService
@@ -437,10 +438,19 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /v1/campaigns/{campaignId}", h.handleUpdateCampaign)
 	mux.HandleFunc("POST /v1/campaigns/{campaignId}/checkout", h.handleCheckoutCampaign)
 	mux.HandleFunc("POST /v1/campaigns/{campaignId}/renew/checkout", h.handleRenewCampaignCheckout)
-	mux.HandleFunc("GET /v1/campaigns/intents/{intentId}", h.handleGetCampaignIntentStatus)
-	mux.HandleFunc("GET /v1/campaigns/{campaignId}/analytics", h.handleGetCampaignAnalytics)
+	// Combined dispatcher: "intents/{id}" and "{campaignId}/analytics" conflict
+	// in net/http ServeMux specificity rules; dispatch manually by segment.
+	mux.HandleFunc("GET /v1/campaigns/{seg}/{tail}", h.handleCampaignIntentOrAnalytics)
 	mux.HandleFunc("POST /v1/campaigns/{campaignId}/submissions", h.handleSubmitCampaignForm)
 	mux.HandleFunc("GET /v1/campaigns/{campaignId}/submissions", h.handleListCampaignSubmissions)
+	mux.HandleFunc("GET /v1/verification/overview", h.handleGetVerificationOverview)
+	mux.HandleFunc("GET /v1/verification/badges", h.handleGetVerificationBadges)
+	mux.HandleFunc("POST /v1/verification/applications", h.handleStartVerificationApplication)
+	mux.HandleFunc("POST /v1/verification/applications/{applicationId}/checkout", h.handleCreateVerificationCheckout)
+	mux.HandleFunc("POST /v1/verification/renew/checkout", h.handleRenewVerificationCheckout)
+	mux.HandleFunc("GET /v1/verification/intents/{intentId}", h.handleGetVerificationIntentStatus)
+	mux.HandleFunc("POST /v1/verification/applications/{applicationId}/documents", h.handleSubmitVerificationDocuments)
+	mux.HandleFunc("POST /v1/verification/cancel", h.handleCancelVerification)
 	mux.HandleFunc("POST /v1/webhooks/paystack", h.handlePaystackWebhook)
 	mux.HandleFunc("POST /v1/webhooks/paypal", h.handlePayPalWebhook)
 	mux.HandleFunc("PUT /v1/settings/notifications", h.handleUpdateNotificationSettings)

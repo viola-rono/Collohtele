@@ -61,7 +61,7 @@ func setupModerationTestMux(t *testing.T, smsSender *sms.Sender) (*Handler, http
 func authHeaders(token, deviceFP string) map[string]string {
 	return map[string]string{
 		"Authorization":       "Bearer " + token,
-		"X-Telefam-Device-Id": deviceFP,
+		"X-Telefam-Device-FP": deviceFP,
 		"Content-Type":        "application/json",
 	}
 }
@@ -347,7 +347,7 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 			t.Fatalf("appeal submit failed: %d %s", submitRec.Code, submitRec.Body.String())
 		}
 		var subBody struct {
-			Appeal     moderation.AppealCase        `json:"appeal"`
+			Appeal     moderation.AppealCase         `json:"appeal"`
 			Moderation moderation.ModerationSnapshot `json:"moderation"`
 		}
 		_ = json.Unmarshal(submitRec.Body.Bytes(), &subBody)
@@ -471,11 +471,11 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 
 	// Test approval -> Restored + ShowRestoredWelcome + contacts/feed visibility restored
 	h.recordModerationViolation("usr_restore", "spam", "False positive spam flag", 85.0, "sys", "")
-	pairR, _, _ := h.tokens.IssueInitialPair("usr_restore", "restore@telefam.test", "dev-r")
+	pairR, _, _ := h.tokens.IssueInitialPair("usr_restore", "restore@telefam.test", "dev-restore-telefam-01")
 	r1 := doJSONReq(t, mux, http.MethodPost, "/v1/appeals/phone/request-otp", map[string]string{
 		"country_iso":  "KE",
 		"phone_number": "+254700112233",
-	}, authHeaders(pairR.AccessToken, "dev-r"))
+	}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 	if r1.Code != http.StatusOK {
 		t.Fatalf("restore user sms failed: %d", r1.Code)
 	}
@@ -483,14 +483,14 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 		"country_iso":  "KE",
 		"phone_number": "+254700112233",
 		"code":         lastSmsCode,
-	}, authHeaders(pairR.AccessToken, "dev-r"))
+	}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 	var rvb struct {
 		PhoneToken string `json:"phone_token"`
 	}
 	_ = json.Unmarshal(rv.Body.Bytes(), &rvb)
 	rs := doJSONReq(t, mux, http.MethodPost, "/v1/appeals/liveness/start", map[string]string{
 		"phone_token": rvb.PhoneToken,
-	}, authHeaders(pairR.AccessToken, "dev-r"))
+	}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 	var rch moderation.LivenessChallengeResponse
 	_ = json.Unmarshal(rs.Body.Bytes(), &rch)
 	var rliv string
@@ -515,7 +515,7 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 			LeftEyeOpenProb:  0.88,
 			RightEyeOpenProb: 0.91,
 			FrameBase64:      base64.StdEncoding.EncodeToString(makeTestPNG(220, 220, byte(200+idx))),
-		}, authHeaders(pairR.AccessToken, "dev-r"))
+		}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 		var sres moderation.LivenessStepResult
 		_ = json.Unmarshal(sr.Body.Bytes(), &sres)
 		if sres.AllCompleted {
@@ -528,7 +528,7 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 		"challenge_id":          rch.ChallengeID,
 		"document_type":         "drivers_license",
 		"front_document_base64": base64.StdEncoding.EncodeToString(makeTestPNG(480, 300, 230)),
-	}, authHeaders(pairR.AccessToken, "dev-r"))
+	}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 	var rsubBody struct {
 		Appeal moderation.AppealCase `json:"appeal"`
 	}
@@ -546,7 +546,7 @@ func TestStrictSmsLivenessAntiSpoofAndAdminVerdictLifecycle(t *testing.T) {
 		t.Fatalf("expected restored status & lowered risk score, got %+v", restoredSnap)
 	}
 	// Acknowledge Restored Welcome -> transitions to active
-	ack := doJSONReq(t, mux, http.MethodPost, "/v1/account/moderation/ack-restored", map[string]any{}, authHeaders(pairR.AccessToken, "dev-r"))
+	ack := doJSONReq(t, mux, http.MethodPost, "/v1/account/moderation/ack-restored", map[string]any{}, authHeaders(pairR.AccessToken, "dev-restore-telefam-01"))
 	if ack.Code != http.StatusOK {
 		t.Fatalf("ack-restored failed: %d", ack.Code)
 	}

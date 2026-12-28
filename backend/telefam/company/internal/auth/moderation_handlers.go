@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"telefam.company/backend/internal/errors"
+	"telefam.company/backend/internal/feeds"
 	"telefam.company/backend/internal/moderation"
 	"telefam.company/backend/internal/security"
 	"telefam.company/backend/internal/sms"

@@ -15,6 +15,7 @@ import (
 )
 
 func (h *Handler) ensureSubscriptionsService() *subscriptions.Service {
+	gateways := h.ensureStarsService().Gateways
 	h.mu.Lock()
 	if h.subscriptions == nil {
 		h.subscriptions = subscriptions.NewService(subscriptions.HostHooks{
@@ -50,7 +51,6 @@ func (h *Handler) ensureSubscriptionsService() *subscriptions.Service {
 						Email:      email,
 						FullName:   du.FullName,
 						Username:   du.Username,
-						Bio:        du.Bio,
 						AvatarURL:  avatar,
 						CountryISO: du.CountryISO,
 						IsVerified: false,
@@ -83,7 +83,7 @@ func (h *Handler) ensureSubscriptionsService() *subscriptions.Service {
 				_ = payload
 			},
 			PublicBaseURL: strings.TrimSpace(os.Getenv("TELEFAM_PUBLIC_BASE_URL")),
-			Gateways:      h.ensureStarsService().Gateways,
+			Gateways:      gateways,
 		})
 	}
 	svc := h.subscriptions
